@@ -42,6 +42,7 @@
     "Mode 3: Use each audio from video as reference": "Mode 3: Use each audio from video as reference",
     "Configure reference audio mode for GPT-SoVITS": "Configure reference audio mode for GPT-SoVITS",
     "Edge TTS Voice": "Edge TTS Voice",
+    "Speaker Reference Audio URL": "Speaker Reference Audio URL",
     "=====NOTE=====": "BELOW IS in st.py",
     "b. Translate and Generate Subtitles": "b. Translate and Generate Subtitles",
     "This stage includes the following steps:": "This stage includes the following steps:",

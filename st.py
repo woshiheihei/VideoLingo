@@ -33,7 +33,7 @@ def text_processing_section():
                 process_text()
                 st.rerun()
         else:
-            if load_key("burn_subtitles"):
+            if os.path.exists(SUB_VIDEO):
                 st.video(SUB_VIDEO)
             download_subtitle_zip_button(text=t("Download All Srt Files"))
             
@@ -80,7 +80,7 @@ def audio_processing_section():
                 st.rerun()
         else:
             st.success(t("Audio processing is complete! You can check the audio files in the `output` folder."))
-            if load_key("burn_subtitles"):
+            if os.path.exists(DUB_VIDEO):
                 st.video(DUB_VIDEO) 
             if st.button(t("Delete dubbing files"), key="delete_dubbing_files"):
                 delete_dubbing_files()

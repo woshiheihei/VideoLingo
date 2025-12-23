@@ -41,7 +41,7 @@ whisper:
   elevenlabs_api_key: 'your_elevenlabs_api_key'
 
 # Whether to burn subtitles into the video
-burn_subtitles: false
+burn_subtitles: true
 
 ## ======================== Advanced Settings ======================== ##
 # *🔬 h264_nvenc GPU acceleration for ffmpeg, make sure your GPU supports it
@@ -74,7 +74,7 @@ pause_before_translate: false
 
 ## ======================== Dubbing Settings ======================== ##
 # TTS selection [sf_fish_tts, openai_tts, gpt_sovits, azure_tts, fish_tts, edge_tts, custom_tts]
-tts_method: 'azure_tts'
+tts_method: 'indextts2'
 
 # SiliconFlow FishTTS
 sf_fish_tts:
@@ -119,8 +119,26 @@ gpt_sovits:
   character: 'Huanyuv2'
   refer_mode: 3
 
+# 302.ai F5-TTS
 f5tts:
   302_api: 'YOUR_302_API_KEY'
+
+# 302.ai IndexTTS-2
+indextts2:
+  302_api: 'sk-oAPaVYhbYelrnfsIoFoNpM2lVBWWSyKzVlVhyhYCQ8ENP9Vo'
+  # Reference mode (like gpt_sovits):
+  # 1: use speaker_audio_url only
+  # 2: use merged early segments from video as speaker reference (recommended)
+  # 3: use each segment's reference audio (slow, uploads per segment)
+  refer_mode: 3
+  # Required when refer_mode=1
+  speaker_audio_url: ''
+  # Optional emotion controls
+  emotion_audio_url: ''
+  emotion_alpha: 0.0
+  # 8-dim vector: [happy, angry, sad, fear, disgust, melancholy, surprise, calm]
+  emotion_vector: []
+  use_emotion_text: false
 
 # *Audio speed range
 speed_factor:

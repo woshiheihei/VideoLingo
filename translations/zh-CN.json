@@ -42,6 +42,7 @@
     "Mode 3: Use each audio from video as reference": "模式3:使用视频中的每段音频作为参考",
     "Configure reference audio mode for GPT-SoVITS": "配置GPT-SoVITS的参考音频模式",
     "Edge TTS Voice": "Edge TTS语音",
+    "Speaker Reference Audio URL": "说话人参考音频URL",
     "=====NOTE=====": "以下是st.py中的内容",
     "b. Translate and Generate Subtitles": "b. 翻译并生成字幕",
     "This stage includes the following steps:": "此阶段包含以下步骤:",

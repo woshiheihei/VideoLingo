@@ -87,7 +87,7 @@ def page_setting():
             update_key("burn_subtitles", burn_subtitles)
             st.rerun()
     with st.expander(t("Dubbing Settings"), expanded=True):
-        tts_methods = ["azure_tts", "openai_tts", "fish_tts", "sf_fish_tts", "edge_tts", "gpt_sovits", "custom_tts", "sf_cosyvoice2", "f5tts"]
+        tts_methods = ["azure_tts", "openai_tts", "fish_tts", "sf_fish_tts", "edge_tts", "gpt_sovits", "custom_tts", "sf_cosyvoice2", "f5tts", "indextts2"]
         select_tts = st.selectbox(t("TTS Method"), options=tts_methods, index=tts_methods.index(load_key("tts_method")))
         if select_tts != load_key("tts_method"):
             update_key("tts_method", select_tts)
@@ -154,6 +154,22 @@ def page_setting():
         
         elif select_tts == "f5tts":
             config_input("302ai API", "f5tts.302_api")
+        
+        elif select_tts == "indextts2":
+            config_input("302ai API", "indextts2.302_api")
+            refer_mode_options = {1: t("Mode 1: Use provided reference audio only"), 2: t("Mode 2: Use first audio from video as reference"), 3: t("Mode 3: Use each audio from video as reference")}
+            selected_refer_mode = st.selectbox(
+                t("Refer Mode"),
+                options=list(refer_mode_options.keys()),
+                format_func=lambda x: refer_mode_options[x],
+                index=list(refer_mode_options.keys()).index(load_key("indextts2.refer_mode")),
+            )
+            if selected_refer_mode != load_key("indextts2.refer_mode"):
+                update_key("indextts2.refer_mode", selected_refer_mode)
+                st.rerun()
+
+            if selected_refer_mode == 1:
+                config_input(t("Speaker Reference Audio URL"), "indextts2.speaker_audio_url")
         
 def check_api():
     try:
