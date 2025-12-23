@@ -3,11 +3,11 @@ from translations.translations import translate as t
 from translations.translations import DISPLAY_LANGUAGES
 from core.utils import *
 
-def config_input(label, key, help=None):
+def config_input(label, config_key, help=None, **kwargs):
     """Generic config input handler"""
-    val = st.text_input(label, value=load_key(key), help=help)
-    if val != load_key(key):
-        update_key(key, val)
+    val = st.text_input(label, value=load_key(config_key), help=help, **kwargs)
+    if val != load_key(config_key):
+        update_key(config_key, val)
     return val
 
 def page_setting():
@@ -156,7 +156,17 @@ def page_setting():
             config_input("302ai API", "f5tts.302_api")
         
         elif select_tts == "indextts2":
-            config_input("302ai API", "indextts2.302_api")
+            provider_options = ["302", "replicate"]
+            provider = st.selectbox("Provider", options=provider_options, index=provider_options.index(load_key("indextts2.provider")))
+            if provider != load_key("indextts2.provider"):
+                update_key("indextts2.provider", provider)
+                st.rerun()
+            
+            if provider == "302":
+                config_input("302ai API", "indextts2.302_api")
+            elif provider == "replicate":
+                config_input("Replicate API Token", "replicate_api_token", key="indextts2_replicate_token")
+
             refer_mode_options = {1: t("Mode 1: Use provided reference audio only"), 2: t("Mode 2: Use first audio from video as reference"), 3: t("Mode 3: Use each audio from video as reference")}
             selected_refer_mode = st.selectbox(
                 t("Refer Mode"),

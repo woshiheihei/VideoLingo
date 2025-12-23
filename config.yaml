@@ -125,6 +125,8 @@ f5tts:
 
 # 302.ai IndexTTS-2
 indextts2:
+  # Provider: '302' or 'replicate'
+  provider: 'replicate'
   302_api: 'sk-oAPaVYhbYelrnfsIoFoNpM2lVBWWSyKzVlVhyhYCQ8ENP9Vo'
   # Reference mode (like gpt_sovits):
   # 1: use speaker_audio_url only
