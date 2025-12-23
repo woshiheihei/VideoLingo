@@ -40,12 +40,31 @@ def merge_video_audio():
     video.release()
     rprint(f"[bold green]Video resolution: {TARGET_WIDTH}x{TARGET_HEIGHT}[/bold green]")
     
-    # Use FFmpeg/libass default subtitle style (matches the UI/CLI "default" look).
-    # If you want custom styling, re-introduce `force_style=...` here.
-    if load_key("burn_subtitles"):
-        subtitle_filter = f",subtitles={DUB_SUB_FILE}"
-    else:
-        subtitle_filter = ""
+    # Subtitle burn-in selection
+    try:
+        burn_mode = load_key("subtitle_burn_mode")
+    except Exception:
+        burn_mode = 'translated' if load_key("burn_subtitles") else 'none'
+
+    subtitle_filter = ""
+    if burn_mode != 'none':
+        sub_file = None
+        if burn_mode == 'translated':
+            # Prefer dub-aligned subtitles; fallback to translation if missing
+            sub_file = DUB_SUB_FILE if os.path.exists(DUB_SUB_FILE) else os.path.join(_OUTPUT_DIR, 'trans.srt')
+        elif burn_mode == 'source':
+            sub_file = os.path.join(_OUTPUT_DIR, 'src.srt')
+        elif burn_mode == 'both':
+            # Use two-line combined SRT generated earlier (original timeline)
+            # Prefer Source+Translation ordering
+            combined = os.path.join(_OUTPUT_DIR, 'src_trans.srt')
+            alt_combined = os.path.join(_OUTPUT_DIR, 'trans_src.srt')
+            sub_file = combined if os.path.exists(combined) else alt_combined
+
+        if sub_file and os.path.exists(sub_file):
+            subtitle_filter = f",subtitles={sub_file}"
+        else:
+            rprint(f"[bold yellow]Subtitle file for burn mode '{burn_mode}' not found; skipping burn-in.[/bold yellow]")
     
     if os.path.exists(background_file):
         cmd = [

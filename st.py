@@ -82,8 +82,13 @@ def audio_processing_section():
             st.success(t("Audio processing is complete! You can check the audio files in the `output` folder."))
             if os.path.exists(DUB_VIDEO):
                 st.video(DUB_VIDEO) 
-            if st.button(t("Delete dubbing files"), key="delete_dubbing_files"):
-                delete_dubbing_files()
+            if st.button(t("Redo dubbing"), key="redo_dubbing"):
+                result = delete_dubbing_files()
+                if result.get("errors"):
+                    st.error("\n".join(result["errors"]))
+                deleted_items = (result.get("deleted_files") or []) + (result.get("deleted_dirs") or [])
+                if deleted_items:
+                    st.info("Deleted:\n" + "\n".join(deleted_items))
                 st.rerun()
             if st.button(t("Archive to 'history'"), key="cleanup_in_audio_processing"):
                 cleanup()

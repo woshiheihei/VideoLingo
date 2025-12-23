@@ -44,8 +44,14 @@ def merge_subtitles_to_video():
     video_file = find_video_files()
     os.makedirs(os.path.dirname(OUTPUT_VIDEO), exist_ok=True)
 
-    # Check resolution
-    if not load_key("burn_subtitles"):
+    # Check resolution / burn mode
+    burn_mode = 'none'
+    try:
+        burn_mode = load_key("subtitle_burn_mode")
+    except Exception:
+        burn_mode = 'translated' if load_key("burn_subtitles") else 'none'
+
+    if burn_mode == 'none':
         rprint("[bold yellow]Warning: A 0-second black video will be generated as a placeholder as subtitles are not burned in.[/bold yellow]")
 
         # Create a black frame
@@ -58,27 +64,56 @@ def merge_subtitles_to_video():
         rprint("[bold green]Placeholder video has been generated.[/bold green]")
         return
 
-    if not os.path.exists(SRC_SRT) or not os.path.exists(TRANS_SRT):
-        rprint("Subtitle files not found in the 'output' directory.")
-        exit(1)
+    if burn_mode in ('source', 'translated', 'both'):
+        missing = []
+        if burn_mode in ('source', 'both') and not os.path.exists(SRC_SRT):
+            missing.append(SRC_SRT)
+        if burn_mode in ('translated', 'both') and not os.path.exists(TRANS_SRT):
+            missing.append(TRANS_SRT)
+        if missing:
+            rprint(f"Subtitle files not found: {', '.join(missing)}")
+            exit(1)
 
     video = cv2.VideoCapture(video_file)
     TARGET_WIDTH = int(video.get(cv2.CAP_PROP_FRAME_WIDTH))
     TARGET_HEIGHT = int(video.get(cv2.CAP_PROP_FRAME_HEIGHT))
     video.release()
     rprint(f"[bold green]Video resolution: {TARGET_WIDTH}x{TARGET_HEIGHT}[/bold green]")
-    ffmpeg_cmd = [
-        'ffmpeg', '-i', video_file,
-        '-vf', (
-            f"scale={TARGET_WIDTH}:{TARGET_HEIGHT}:force_original_aspect_ratio=decrease,"
-            f"pad={TARGET_WIDTH}:{TARGET_HEIGHT}:(ow-iw)/2:(oh-ih)/2,"
-            f"subtitles={SRC_SRT}:force_style='FontSize={SRC_FONT_SIZE},FontName={FONT_NAME}," 
+    # Build subtitle filter by mode
+    vf_parts = [
+        f"scale={TARGET_WIDTH}:{TARGET_HEIGHT}:force_original_aspect_ratio=decrease",
+        f"pad={TARGET_WIDTH}:{TARGET_HEIGHT}:(ow-iw)/2:(oh-ih)/2",
+    ]
+
+    if burn_mode == 'source':
+        vf_parts.append(
+            f"subtitles={SRC_SRT}:force_style='FontSize={SRC_FONT_SIZE},FontName={FONT_NAME},"
             f"PrimaryColour={SRC_FONT_COLOR},OutlineColour={SRC_OUTLINE_COLOR},OutlineWidth={SRC_OUTLINE_WIDTH},"
-            f"ShadowColour={SRC_SHADOW_COLOR},BorderStyle=1',"
+            f"ShadowColour={SRC_SHADOW_COLOR},BorderStyle=1'"
+        )
+    elif burn_mode == 'translated':
+        vf_parts.append(
             f"subtitles={TRANS_SRT}:force_style='FontSize={TRANS_FONT_SIZE},FontName={TRANS_FONT_NAME},"
             f"PrimaryColour={TRANS_FONT_COLOR},OutlineColour={TRANS_OUTLINE_COLOR},OutlineWidth={TRANS_OUTLINE_WIDTH},"
             f"BackColour={TRANS_BACK_COLOR},Alignment=2,MarginV=27,BorderStyle=4'"
-        ).encode('utf-8'),
+        )
+    elif burn_mode == 'both':
+        vf_parts.append(
+            f"subtitles={SRC_SRT}:force_style='FontSize={SRC_FONT_SIZE},FontName={FONT_NAME},"
+            f"PrimaryColour={SRC_FONT_COLOR},OutlineColour={SRC_OUTLINE_COLOR},OutlineWidth={SRC_OUTLINE_WIDTH},"
+            f"ShadowColour={SRC_SHADOW_COLOR},BorderStyle=1'"
+        )
+        vf_parts.append(
+            f"subtitles={TRANS_SRT}:force_style='FontSize={TRANS_FONT_SIZE},FontName={TRANS_FONT_NAME},"
+            f"PrimaryColour={TRANS_FONT_COLOR},OutlineColour={TRANS_OUTLINE_COLOR},OutlineWidth={TRANS_OUTLINE_WIDTH},"
+            f"BackColour={TRANS_BACK_COLOR},Alignment=2,MarginV=27,BorderStyle=4'"
+        )
+
+    vf_filter = ",".join(vf_parts)
+
+    ffmpeg_cmd = [
+        'ffmpeg', '-i', video_file,
+        '-vf', vf_filter.encode('utf-8'),
     ]
 
     ffmpeg_gpu = load_key("ffmpeg_gpu")

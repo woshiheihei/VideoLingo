@@ -85,7 +85,43 @@ def page_setting():
         burn_subtitles = st.toggle(t("Burn-in Subtitles"), value=load_key("burn_subtitles"), help=t("Whether to burn subtitles into the video, will increase processing time"))
         if burn_subtitles != load_key("burn_subtitles"):
             update_key("burn_subtitles", burn_subtitles)
+            # Keep burn mode in sync: off -> none; on -> default to translated if none
+            try:
+                current_mode = load_key("subtitle_burn_mode")
+            except Exception:
+                current_mode = 'none'
+            if not burn_subtitles and current_mode != 'none':
+                update_key("subtitle_burn_mode", 'none')
+            if burn_subtitles and current_mode == 'none':
+                update_key("subtitle_burn_mode", 'translated')
             st.rerun()
+
+        # When burn is on, allow choosing which subtitles to burn
+        try:
+            current_mode = load_key("subtitle_burn_mode")
+        except Exception:
+            current_mode = 'none'
+        if burn_subtitles:
+            mode_labels = {
+                'source': t('Original only'),
+                'translated': t('Translated only'),
+                'both': t('Both (bilingual)')
+            }
+            # Fallback if config is out of range
+            if current_mode not in mode_labels and current_mode != 'none':
+                current_mode = 'translated'
+            selected_label = st.selectbox(
+                t("Subtitle Burn Mode"),
+                options=list(mode_labels.values()),
+                index=list(mode_labels.keys()).index(current_mode if current_mode in mode_labels else 'translated'),
+                help=t("Choose which subtitles to burn into the video")
+            )
+            # Map back to key
+            reverse_map = {v: k for k, v in mode_labels.items()}
+            selected_mode = reverse_map[selected_label]
+            if selected_mode != current_mode:
+                update_key("subtitle_burn_mode", selected_mode)
+                st.rerun()
     with st.expander(t("Dubbing Settings"), expanded=True):
         tts_methods = ["azure_tts", "openai_tts", "fish_tts", "sf_fish_tts", "edge_tts", "gpt_sovits", "custom_tts", "sf_cosyvoice2", "f5tts", "indextts2"]
         select_tts = st.selectbox(t("TTS Method"), options=tts_methods, index=tts_methods.index(load_key("tts_method")))
@@ -156,8 +192,11 @@ def page_setting():
             config_input("302ai API", "f5tts.302_api")
         
         elif select_tts == "indextts2":
-            provider_options = ["302", "replicate"]
-            provider = st.selectbox("Provider", options=provider_options, index=provider_options.index(load_key("indextts2.provider")))
+            provider_options = ["302", "replicate", "local"]
+            current_provider = load_key("indextts2.provider")
+            if current_provider not in provider_options:
+                current_provider = "302"
+            provider = st.selectbox("Provider", options=provider_options, index=provider_options.index(current_provider))
             if provider != load_key("indextts2.provider"):
                 update_key("indextts2.provider", provider)
                 st.rerun()
@@ -166,6 +205,9 @@ def page_setting():
                 config_input("302ai API", "indextts2.302_api")
             elif provider == "replicate":
                 config_input("Replicate API Token", "replicate_api_token", key="indextts2_replicate_token")
+            elif provider == "local":
+                config_input("Local Server URL", "indextts2.local_url")
+                config_input("Local API Name", "indextts2.local_api_name", help="Default is /gen_single")
 
             refer_mode_options = {1: t("Mode 1: Use provided reference audio only"), 2: t("Mode 2: Use first audio from video as reference"), 3: t("Mode 3: Use each audio from video as reference")}
             selected_refer_mode = st.selectbox(

@@ -42,6 +42,8 @@ whisper:
 
 # Whether to burn subtitles into the video
 burn_subtitles: true
+# Subtitle burn mode: none | source | translated | both
+subtitle_burn_mode: 'source'
 
 ## ======================== Advanced Settings ======================== ##
 # *🔬 h264_nvenc GPU acceleration for ffmpeg, make sure your GPU supports it
@@ -125,9 +127,12 @@ f5tts:
 
 # 302.ai IndexTTS-2
 indextts2:
-  # Provider: '302' or 'replicate'
-  provider: 'replicate'
+  # Provider: '302' or 'replicate' or 'local'
+  provider: 'local'
   302_api: 'sk-oAPaVYhbYelrnfsIoFoNpM2lVBWWSyKzVlVhyhYCQ8ENP9Vo'
+  local_url: 'http://192.168.4.202:7860/'
+  # Optional: override Gradio endpoint name. Leave empty to auto-detect.
+  local_api_name: '/gen_single'
   # Reference mode (like gpt_sovits):
   # 1: use speaker_audio_url only
   # 2: use merged early segments from video as speaker reference (recommended)
