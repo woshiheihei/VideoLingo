@@ -12,8 +12,18 @@ def transcribe():
 
     # 2. Demucs vocal separation:
     if load_key("demucs"):
-        demucs_audio()
-        vocal_audio = normalize_audio_volume(_VOCAL_AUDIO_FILE, _VOCAL_AUDIO_FILE, format="mp3")
+        try:
+            demucs_audio()
+            # Normalize to a temporary file first to avoid corrupting the original
+            normalized_path = _VOCAL_AUDIO_FILE.replace(".mp3", "_normalized.mp3")
+            vocal_audio = normalize_audio_volume(_VOCAL_AUDIO_FILE, normalized_path, format="mp3")
+            # Only replace original if normalization succeeded
+            if os.path.exists(normalized_path) and os.path.getsize(normalized_path) > 0:
+                os.replace(normalized_path, _VOCAL_AUDIO_FILE)
+                vocal_audio = _VOCAL_AUDIO_FILE
+        except Exception as e:
+            rprint(f"[yellow]⚠️ Demucs failed, falling back to raw audio: {e}[/yellow]")
+            vocal_audio = _RAW_AUDIO_FILE
     else:
         vocal_audio = _RAW_AUDIO_FILE
 
@@ -29,6 +39,9 @@ def transcribe():
     elif runtime == "cloud":
         from core.asr_backend.whisperX_302 import transcribe_audio_302 as ts
         rprint("[cyan]🎤 Transcribing audio with 302 API...[/cyan]")
+    elif runtime == "replicate":
+        from core.asr_backend.whisperX_replicate import transcribe_audio_replicate as ts
+        rprint("[cyan]🎤 Transcribing audio with Replicate WhisperX...[/cyan]")
     elif runtime == "elevenlabs":
         from core.asr_backend.elevenlabs_asr import transcribe_audio_elevenlabs as ts
         rprint("[cyan]🎤 Transcribing audio with ElevenLabs API...[/cyan]")

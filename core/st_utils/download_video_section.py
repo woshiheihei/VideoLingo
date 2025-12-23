@@ -42,8 +42,14 @@ def download_video_section():
             if st.button(t("Download Video"), key="download_button", use_container_width=True):
                 if url:
                     with st.spinner("Downloading video..."):
-                        download_video_ytdlp(url, resolution=res)
-                    st.rerun()
+                        try:
+                            download_video_ytdlp(url, resolution=res)
+                            st.rerun()
+                        except Exception as e:
+                            st.error(
+                                t("Download failed. If this is a YouTube bot-check error, try uploading a local video file or configure YouTube cookies in config.yaml.")
+                            )
+                            st.exception(e)
 
             uploaded_file = st.file_uploader(t("Or upload video"), type=load_key("allowed_video_formats") + load_key("allowed_audio_formats"))
             if uploaded_file:

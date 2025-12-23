@@ -4,25 +4,56 @@ from rich.console import Console
 from rich import print as rprint
 from demucs.pretrained import get_model
 from demucs.audio import save_audio
-from torch.cuda import is_available as is_cuda_available
 from typing import Optional
 from demucs.api import Separator
 from demucs.apply import BagOfModels
 import gc
 from core.utils.models import *
 
+
+def _safe_cuda_available() -> bool:
+    try:
+        return bool(torch.cuda.is_available())
+    except Exception:
+        return False
+
+
+def _select_device() -> str:
+    # Prefer CUDA when it is fully functional; fall back to CPU if CUDA libs
+    # are missing/misconfigured (common in partial CUDA installs).
+    if _safe_cuda_available():
+        try:
+            _ = torch.zeros(1, device="cuda")
+            return "cuda"
+        except Exception:
+            return "cpu"
+    if getattr(torch.backends, "mps", None) and torch.backends.mps.is_available():
+        return "mps"
+    return "cpu"
+
+
 class PreloadedSeparator(Separator):
     def __init__(self, model: BagOfModels, shifts: int = 1, overlap: float = 0.25,
                  split: bool = True, segment: Optional[int] = None, jobs: int = 0):
         self._model, self._audio_channels, self._samplerate = model, model.audio_channels, model.samplerate
-        device = "cuda" if is_cuda_available() else "mps" if torch.backends.mps.is_available() else "cpu"
+        device = _select_device()
         self.update_parameter(device=device, shifts=shifts, overlap=overlap, split=split,
-                            segment=segment, jobs=jobs, progress=True, callback=None, callback_arg=None)
+                              segment=segment, jobs=jobs, progress=True, callback=None, callback_arg=None)
 
 def demucs_audio():
-    if os.path.exists(_VOCAL_AUDIO_FILE) and os.path.exists(_BACKGROUND_AUDIO_FILE):
+    # Check if files exist and are not empty
+    vocal_exists = os.path.exists(_VOCAL_AUDIO_FILE) and os.path.getsize(_VOCAL_AUDIO_FILE) > 0
+    bg_exists = os.path.exists(_BACKGROUND_AUDIO_FILE) and os.path.getsize(_BACKGROUND_AUDIO_FILE) > 0
+    
+    if vocal_exists and bg_exists:
         rprint(f"[yellow]⚠️ {_VOCAL_AUDIO_FILE} and {_BACKGROUND_AUDIO_FILE} already exist, skip Demucs processing.[/yellow]")
         return
+    
+    # Clean up any corrupted files
+    if os.path.exists(_VOCAL_AUDIO_FILE):
+        os.remove(_VOCAL_AUDIO_FILE)
+    if os.path.exists(_BACKGROUND_AUDIO_FILE):
+        os.remove(_BACKGROUND_AUDIO_FILE)
     
     console = Console()
     os.makedirs(_AUDIO_DIR, exist_ok=True)
